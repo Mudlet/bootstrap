@@ -12,6 +12,12 @@ Mudlet can be downloaded from [mudlet.org/download](https://www.mudlet.org/downl
 - macOS
 - Linux (AppImage)
 
+## Game shortcuts and icons (Windows)
+
+Once Mudlet is installed, the Windows launcher adds a shortcut named after the game, on the desktop and in the Start menu, that opens Mudlet straight into the game's profile. Mudlet's own "Mudlet x64" shortcuts are left as they are.
+
+A game can have its own icon for its launcher and that shortcut: add it as `icons/<Game>.ico`. `<Game>` is the game's name in [GameList.txt](GameList.txt) with only letters, digits, `_` and `-` kept, so `Dragonfire MUD` becomes `icons/DragonfireMUD.ico`. Use a square image holding several sizes (16, 32, 48 and 256 pixels). Games without one get Mudlet's icon.
+
 ## Building
 
 Requires Qt 6.9+ with Core, Widgets, Network, and StateMachine modules.

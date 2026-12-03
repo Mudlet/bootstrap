@@ -90,8 +90,28 @@ if(WIN32)
     set(LAUNCHER_VERSION_MAJOR ${CMAKE_MATCH_1})
     set(LAUNCHER_VERSION_MINOR ${CMAKE_MATCH_2})
     set(LAUNCHER_VERSION_PATCH ${CMAKE_MATCH_3})
+
+    # A game can have its own icon, icons/<game>.ico, where <game> is its name
+    # in GameList.txt with only letters, digits, '_' and '-' kept - the name CI
+    # gives its build. It is the launcher's icon and that of the shortcut the
+    # launcher makes for the game; without one, both use Mudlet's icon.
+    set(LAUNCHER_GAME "" CACHE STRING "Game the launcher is built for, as CI names its build")
+    set(LAUNCHER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/icons/mudlet.ico")
+    if(LAUNCHER_GAME AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icons/${LAUNCHER_GAME}.ico")
+        set(LAUNCHER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/icons/${LAUNCHER_GAME}.ico")
+        # also bundled, for the launcher to give its shortcut
+        set_source_files_properties("${LAUNCHER_ICON}" PROPERTIES QT_RESOURCE_ALIAS "resources/game.ico")
+        qt_add_resources(MudletInstaller "game_icon" PREFIX "/" FILES "${LAUNCHER_ICON}")
+    endif()
+    message(STATUS "Launcher icon: ${LAUNCHER_ICON}")
+
     configure_file(MudletInstaller.rc.in "${CMAKE_CURRENT_BINARY_DIR}/MudletInstaller.rc" @ONLY)
-    target_sources(MudletInstaller PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/MudletInstaller.rc")
+    target_sources(MudletInstaller PRIVATE
+        "${CMAKE_CURRENT_BINARY_DIR}/MudletInstaller.rc"
+        GameShortcut.h
+        GameShortcut.cpp
+    )
+    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/MudletInstaller.rc" PROPERTIES OBJECT_DEPENDS "${LAUNCHER_ICON}")
 
     if(DEFINED ENV{MINGW_PREFIX})
         # MINGW_PREFIX should be set by GHA

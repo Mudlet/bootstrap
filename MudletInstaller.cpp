@@ -20,6 +20,10 @@
 #include <QTimer>
 #include <QVersionNumber>
 
+#if defined(Q_OS_WIN)
+#include "GameShortcut.h"
+#endif
+
 /**
  * @brief Build the asset filename pattern for the current platform
  * Matches the naming convention used by Mudlet's GitHub releases
@@ -697,26 +701,13 @@ bool installAndRunExe(QProcessEnvironment &env, const QString& exeFilePath, QStr
         return false;
     }
 
-    QString desktopPath = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
-    QString originalShortcut = QDir(desktopPath).absoluteFilePath("Mudlet.lnk");
-    QString newShortcut = QDir(desktopPath).absoluteFilePath(QString("%1.lnk").arg(gameName));
-    
-    // Check if original exists
-    if (!QFile::exists(originalShortcut)) {
-        qDebug() << "Original Mudlet shortcut not found";
-        return true;
-    }
-    
-    // Don't copy if it already exists
-    if (!QFile::exists(newShortcut)) {
-        // Copy the shortcut
-        shortcutCreated = QFile::copy(originalShortcut, newShortcut);
-        if (shortcutCreated) {
-            qDebug() << "Created game shortcut:" << newShortcut;
-        } else {
-            qDebug() << "Failed to create game shortcut";
-        }
-    }
+#if defined(Q_OS_WIN)
+    // Mudlet is installed either way; the game's shortcuts are a convenience
+    shortcutCreated = createGameShortcuts(gameName);
+#else
+    Q_UNUSED(gameName)
+    Q_UNUSED(shortcutCreated)
+#endif
 
     return true;
 }
@@ -947,7 +938,7 @@ void MudletInstaller::installApplication() {
 
 #if defined(Q_OS_WIN)
         if (shortcutCreated) {
-            labelString += QString("\nYou may use the Mudlet or the %1 desktop icons to play").arg(launchProfile);
+            labelString += QString("\nTo play again, use the %1 shortcut on your desktop or in the Start menu.").arg(launchProfile);
         }
 #endif
 
