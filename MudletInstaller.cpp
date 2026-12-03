@@ -703,7 +703,9 @@ bool installAndRunExe(QProcessEnvironment &env, const QString& exeFilePath, QStr
 
 #if defined(Q_OS_WIN)
     // Mudlet is installed either way; the game's shortcuts are a convenience
-    shortcutCreated = createGameShortcuts(gameName);
+    const QSettings settings(":/resources/launch.ini", QSettings::IniFormat);
+    const bool ptb = settings.value("Settings/RELEASE_TYPE").toString() == "PTB";
+    shortcutCreated = createGameShortcuts(gameName, ptb);
 #else
     Q_UNUSED(gameName)
     Q_UNUSED(shortcutCreated)
