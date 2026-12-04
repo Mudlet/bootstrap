@@ -390,7 +390,7 @@ jobs:
     # Only the packaged launchers: the Windows job's unsigned-launchers
     # artifact must never be picked up and published.
     - name: Download all platform artifacts
-      uses: actions/download-artifact@v7
+      uses: actions/download-artifact@v8
       with:
         pattern: MudletInstaller-*
         path: ./platform-artifacts
