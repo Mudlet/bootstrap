@@ -698,9 +698,9 @@ bool installAndRunExe(QProcessEnvironment &env, const QString& exeFilePath, QStr
     process.setProcessEnvironment(env);
     process.start("cmd.exe", {"/C", exeFilePath});
     // Mudlet's installer can take a while on a slow disk or under a virus
-    // scanner, so wait well past QProcess's default 30 seconds, but not
+    // scanner, so wait longer than QProcess's default 30 seconds, but not
     // forever if it hangs
-    constexpr int installTimeoutMs = 10 * 60 * 1000;
+    constexpr int installTimeoutMs = 2 * 60 * 1000;
     if (!process.waitForFinished(installTimeoutMs)) {
         qWarning() << "Mudlet's installer did not finish:" << process.errorString();
         return false;
