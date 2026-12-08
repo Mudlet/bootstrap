@@ -32,21 +32,26 @@ struct MudletInstall {
     QString folder;
     // the stub Squirrel puts in that folder to start the newest Mudlet it has
     QString exe;
-    // the names Squirrel gives its shortcuts: the --packTitle, and any earlier
-    QStringList shortcutNames;
 };
 
 MudletInstall mudletInstall(const bool ptb) {
     if (ptb) {
-        return {QStringLiteral("Mudlet_64_-PublicTestBuild"), QStringLiteral("Mudlet PTB.exe"),
-                {QStringLiteral("Mudlet (Public Test Build)")}};
+        return {QStringLiteral("Mudlet_64_-PublicTestBuild"), QStringLiteral("Mudlet PTB.exe")};
     }
-    return {QStringLiteral("Mudlet_64_"), QStringLiteral("Mudlet.exe"),
-            {QStringLiteral("Mudlet x64"), QStringLiteral("Mudlet")}};
+    return {QStringLiteral("Mudlet_64_"), QStringLiteral("Mudlet.exe")};
 }
 
 std::wstring nativePath(const QString& path) {
     return QDir::toNativeSeparators(path).toStdWString();
+}
+
+/**
+ * @brief Whether there is a file at path. Unlike QFile::exists, which Qt
+ * answers for a shortcut by looking at what it points to, this is true of a
+ * shortcut whose target has gone.
+ */
+bool fileExists(const QString& path) {
+    return GetFileAttributesW(nativePath(path).c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
 /**
@@ -133,7 +138,7 @@ public:
     IShellLinkW* link() const { return mLink; }
 
     bool load(const QString& path) {
-        return isValid() && QFile::exists(path) && SUCCEEDED(mFile->Load(nativePath(path).c_str(), STGM_READ));
+        return isValid() && SUCCEEDED(mFile->Load(nativePath(path).c_str(), STGM_READ));
     }
 
     bool save(const QString& path) {
@@ -154,13 +159,13 @@ private:
 };
 
 /**
- * @brief Set link up to start Mudlet as Mudlet's own shortcut does, starting
- * from that shortcut where there is one to keep what Squirrel set up, such as
- * the app ID that keeps Mudlet's windows together on the taskbar.
+ * @brief Set link up to start Mudlet through the stub Squirrel installs, which
+ * starts the newest Mudlet it has, so the shortcut keeps working as Mudlet
+ * updates.
  *
- * The Start menu's shortcut is tried first, as players are less likely to
- * have moved or deleted it; any that doesn't start the install's stub - one
- * left by an earlier install, say - is passed over.
+ * The link is made afresh rather than copied from Mudlet's own shortcut, as a
+ * copy would carry that shortcut's app ID, and the Start menu shows only one
+ * shortcut per app ID - so it would show either the game's or Mudlet's.
  */
 bool startMudlet(LinkFile& link, const MudletInstall& install) {
     const QFileInfo stub(qEnvironmentVariable("LOCALAPPDATA") + QStringLiteral("/%1/%2").arg(install.folder, install.exe));
@@ -169,36 +174,12 @@ bool startMudlet(LinkFile& link, const MudletInstall& install) {
         return false;
     }
 
-    const QString startMenu = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
-    const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
-    QStringList candidates;
-    for (const QString& name : install.shortcutNames) {
-        candidates << startMenu + QStringLiteral("/Mudlet Makers/%1.lnk").arg(name)
-                   << desktop + QStringLiteral("/%1.lnk").arg(name);
-    }
-
-    bool loaded = false;
-    for (const QString& candidate : std::as_const(candidates)) {
-        // tried apart from link, so link holds nothing of one passed over
-        LinkFile probe;
-        if (probe.load(candidate) && probe.target() == stub && link.load(candidate)) {
-            qDebug() << "Basing the game's shortcuts on" << candidate;
-            loaded = true;
-            break;
-        }
-    }
-    if (!loaded) {
-        qDebug() << "Basing the game's shortcuts on" << stub.absoluteFilePath();
-        if (FAILED(link.link()->SetPath(nativePath(stub.absoluteFilePath()).c_str()))
-            || FAILED(link.link()->SetIconLocation(nativePath(stub.absoluteFilePath()).c_str(), 0))) {
-            return false;
-        }
-    }
-
-    // Squirrel's shortcuts start in the folder of the Mudlet version it
-    // installed, which goes when Mudlet updates - and it only updates its own
-    // shortcuts - so start in the stub's, which stays
-    return SUCCEEDED(link.link()->SetWorkingDirectory(nativePath(stub.absolutePath()).c_str()));
+    const std::wstring stubPath = nativePath(stub.absoluteFilePath());
+    return SUCCEEDED(link.link()->SetPath(stubPath.c_str()))
+        && SUCCEEDED(link.link()->SetIconLocation(stubPath.c_str(), 0))
+        // not the folder of the Mudlet version Squirrel installed, as its own
+        // shortcuts use, which goes when Mudlet updates
+        && SUCCEEDED(link.link()->SetWorkingDirectory(nativePath(stub.absolutePath()).c_str()));
 }
 
 /**
@@ -207,7 +188,7 @@ bool startMudlet(LinkFile& link, const MudletInstall& install) {
  * than being one of the player's own, for another client, say.
  */
 bool mayReplace(const QString& path) {
-    if (!QFile::exists(path)) {
+    if (!fileExists(path)) {
         return true;
     }
     LinkFile existing;
