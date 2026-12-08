@@ -18,7 +18,7 @@ Once Mudlet is installed, the launcher gives the game a way back in, named after
 
 - **Windows:** a shortcut on the desktop and in the Start menu. Mudlet's own "Mudlet x64" shortcuts are left as they are.
 - **macOS:** a small app beside Mudlet in `~/Applications`, which Spotlight finds and which can be kept in the Dock or dragged to the desktop.
-- **Linux:** nothing. Desktops differ, and Linux players can set Mudlet up as they like.
+- **Linux:** no shortcut, as desktops differ and Linux players can set Mudlet up as they like. The launcher keeps Mudlet's AppImage in `~/.local/share/MudletInstaller` and says where it is.
 
 A game can have its own icon for its launcher, and for that shortcut or app, in `icons/`. `<Game>` is the game's name in [GameList.txt](GameList.txt) with only letters, digits, `_` and `-` kept, so `Dragonfire MUD` becomes `DragonfireMUD`. Games without one get Mudlet's icon.
 

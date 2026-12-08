@@ -5,6 +5,7 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QFile>
+#include <QFileInfo>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QDebug>
@@ -16,6 +17,7 @@
 #include <QJsonArray>
 #include <QMap>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QMessageBox>
 #include <QTimer>
 #include <QVersionNumber>
@@ -822,52 +824,81 @@ bool installAndRunDmg(QProcessEnvironment &env, const QString& dmgFilePath, cons
 
 
 /**
- * @brief Liknux install process
- * 
- * @param env 
- * @param tarFilePath 
- * @return true 
- * @return false 
+ * @brief Linux install process: keep Mudlet's AppImage where it will stay,
+ * and start it.
+ *
+ * The AppImage goes in ~/.local/share/MudletInstaller (in $XDG_DATA_HOME, if
+ * that is set), replacing one an earlier launcher kept there, so it is still
+ * there after a reboot, which /tmp, where it used to go, isn't. Nothing else
+ * is set up for it: Linux desktops differ, and players there can set Mudlet
+ * up as they like.
+ *
+ * @param env
+ * @param tarFilePath
+ * @param appImagePath Set to where the AppImage was kept
+ * @return true If the AppImage was kept and started
+ * @return false If any errors during this process
  */
-bool installAndRunAppImage(QProcessEnvironment &env, const QString& tarFilePath) {
-    QProcess process;
-
-    // Extract the tar file
-    QString extractDir = QDir::tempPath() + "/ExtractedApp"; // Temporary directory for extraction
-    QDir().mkpath(extractDir); // Ensure the directory exists
-    process.start("tar", {"-xf", tarFilePath, "-C", extractDir});
-    process.waitForFinished();
-    if (process.exitCode() != 0) {
-        qWarning() << "Failed to extract tar file:" << process.readAllStandardError();
+bool installAndRunAppImage(QProcessEnvironment &env, const QString& tarFilePath, QString& appImagePath) {
+    const QString installDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/MudletInstaller";
+    if (!QDir().mkpath(installDir)) {
+        qWarning() << "Failed to create" << installDir;
         return false;
     }
-    qDebug() << "Tar file extracted to" << extractDir;
+
+    // Extracted beside where it is kept, so keeping it is a rename on the same
+    // filesystem. The folder goes when this returns.
+    QTemporaryDir extractDir(installDir + "/extract-XXXXXX");
+    if (!extractDir.isValid()) {
+        qWarning() << "Failed to create a folder to extract Mudlet into:" << extractDir.errorString();
+        return false;
+    }
+
+    QProcess tar;
+    tar.start("tar", {"-xf", tarFilePath, "-C", extractDir.path()});
+    if (!tar.waitForFinished() || tar.exitStatus() != QProcess::NormalExit || tar.exitCode() != 0) {
+        qWarning() << "Failed to extract tar file:" << tar.errorString() << tar.readAllStandardError();
+        return false;
+    }
+    qDebug() << "Tar file extracted to" << extractDir.path();
 
     // Locate the AppImage file
-    QDir dir(extractDir);
-    QStringList appImages = dir.entryList({"*.AppImage"}, QDir::Files);
+    const QDir dir(extractDir.path());
+    const QStringList appImages = dir.entryList({"*.AppImage"}, QDir::Files);
     if (appImages.isEmpty()) {
         qWarning() << "No AppImage file found in the extracted directory.";
         return false;
     }
-    QString appImagePath = dir.filePath(appImages.first());
-    qDebug() << "Found AppImage:" << appImagePath;
+    const QString extracted = dir.filePath(appImages.first());
+    const QString kept = installDir + "/" + appImages.first();
 
-    // Make the AppImage executable
-    process.start("chmod", {"+x", appImagePath});
-    process.waitForFinished();
-    if (process.exitCode() != 0) {
-        qWarning() << "Failed to make AppImage executable:" << process.readAllStandardError();
+    // Replace the one an earlier launcher kept. Should that Mudlet be
+    // running, it carries on, as Linux keeps a removed file for whoever has
+    // it open.
+    if (QFileInfo::exists(kept) && !QFile::remove(kept)) {
+        qWarning() << "Failed to remove the Mudlet AppImage kept before:" << kept;
         return false;
     }
-    qDebug() << "AppImage is now executable.";
+    if (!QFile::rename(extracted, kept)) {
+        qWarning() << "Failed to move the Mudlet AppImage to" << kept;
+        return false;
+    }
+    if (!QFile::setPermissions(kept, QFile::permissions(kept)
+                               | QFileDevice::ExeOwner | QFileDevice::ExeUser
+                               | QFileDevice::ExeGroup | QFileDevice::ExeOther)) {
+        qWarning() << "Failed to make the AppImage executable:" << kept;
+        return false;
+    }
+    appImagePath = kept;
+    qDebug() << "Mudlet AppImage kept at" << kept;
 
-    // Run the AppImage
-    process.setProcessEnvironment(env);
-    process.start(appImagePath);
-    process.waitForFinished();
-    if (process.exitCode() != 0) {
-        qWarning() << "Failed to run AppImage:" << process.readAllStandardError();
+    // Detached, as Mudlet runs on after the launcher closes, which would
+    // otherwise end it
+    QProcess mudlet;
+    mudlet.setProgram(kept);
+    mudlet.setProcessEnvironment(env);
+    if (!mudlet.startDetached()) {
+        qWarning() << "Failed to run AppImage:" << mudlet.errorString();
         return false;
     }
     qDebug() << "AppImage launched successfully.";
@@ -942,12 +973,13 @@ void MudletInstaller::installApplication() {
     
     // Install the application
     bool shortcutCreated = false;
+    QString appImagePath;
 #if defined(Q_OS_WIN)
     installSuccess = installAndRunExe(env, outputFile, launchProfile, shortcutCreated);
 #elif defined(Q_OS_MAC)
     installSuccess = installAndRunDmg(env, outputFile, launchProfile, shortcutCreated);
 #elif defined(Q_OS_LINUX)
-    installSuccess = installAndRunAppImage(env, outputFile);
+    installSuccess = installAndRunAppImage(env, outputFile, appImagePath);
 #endif
 
     if (!installSuccess) {
@@ -961,6 +993,13 @@ void MudletInstaller::installApplication() {
 #elif defined(Q_OS_MAC)
             labelString += QString("\nTo play again, open the %1 app, in the Applications folder in your home folder.").arg(launchProfile);
 #endif
+        }
+        if (!appImagePath.isEmpty()) {
+            QString shownPath = appImagePath;
+            if (shownPath.startsWith(QDir::homePath() + "/")) {
+                shownPath.replace(0, QDir::homePath().size(), "~");
+            }
+            labelString += QString("\nTo play again, run Mudlet from %1.").arg(shownPath);
         }
 
         statusLabel->setText(labelString);
