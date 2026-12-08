@@ -119,6 +119,9 @@ QByteArray infoPlist(const QString& name, const QString& id, const bool hasIcon)
         "    <key>CFBundlePackageType</key>\n    <string>APPL</string>\n"
         "    <key>CFBundleShortVersionString</key>\n    <string>1.0</string>\n"
         "    <key>CFBundleVersion</key>\n    <string>1</string>\n"
+        // its executable is a script, which has no architecture for macOS to
+        // read, so say it runs natively, lest Apple silicon ask for Rosetta
+        "    <key>LSArchitecturePriority</key>\n    <array>\n        <string>arm64</string>\n        <string>x86_64</string>\n    </array>\n"
         // it only hands over to Mudlet, so it needn't show in the Dock as it does
         "    <key>LSUIElement</key>\n    <true/>\n"
         "</dict>\n"
