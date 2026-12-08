@@ -174,8 +174,13 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 
   # Modify appdmg config file according to the app file to package
   perl -pi -e "s|../source/build/.*MudletInstaller.*\\.app|${BUILD_DIR}/${app}|i" "${BUILD_DIR}/mudletinstaller-appdmg.json"
-  # Update icons to the correct type
-  perl -pi -e "s|../source/src/icons/.*\\.icns|${SOURCE_DIR}/mudlet.icns|i" "${BUILD_DIR}/mudletinstaller-appdmg.json"
+  # Update icons to the correct type: the game's, if it has one, as the
+  # launcher in the .dmg has
+  dmgIcon="${SOURCE_DIR}/mudlet.icns"
+  if [ -f "${SOURCE_DIR}/icons/${gameName}.icns" ]; then
+    dmgIcon="${SOURCE_DIR}/icons/${gameName}.icns"
+  fi
+  perl -pi -e "s|../source/src/icons/.*\\.icns|${dmgIcon}|i" "${BUILD_DIR}/mudletinstaller-appdmg.json"
 
   echo "Listing config file:"
   cat ${BUILD_DIR}/mudletinstaller-appdmg.json

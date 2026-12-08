@@ -12,11 +12,21 @@ Mudlet can be downloaded from [mudlet.org/download](https://www.mudlet.org/downl
 - macOS
 - Linux (AppImage)
 
-## Game shortcuts and icons (Windows)
+## Game shortcuts and icons
 
-Once Mudlet is installed, the Windows launcher adds a shortcut named after the game, on the desktop and in the Start menu, that opens Mudlet straight into the game's profile. Mudlet's own "Mudlet x64" shortcuts are left as they are.
+Once Mudlet is installed, the launcher gives the game a way back in, named after it, that opens Mudlet straight into the game's profile:
 
-A game can have its own icon for its launcher and that shortcut: add it as `icons/<Game>.ico`. `<Game>` is the game's name in [GameList.txt](GameList.txt) with only letters, digits, `_` and `-` kept, so `Dragonfire MUD` becomes `icons/DragonfireMUD.ico`. Use a square image holding several sizes (16, 32, 48 and 256 pixels). Games without one get Mudlet's icon.
+- **Windows:** a shortcut on the desktop and in the Start menu. Mudlet's own "Mudlet x64" shortcuts are left as they are.
+- **macOS:** a small app beside Mudlet in `~/Applications`, which Spotlight finds and which can be kept in the Dock or dragged to the desktop.
+- **Linux:** nothing. Desktops differ, and Linux players can set Mudlet up as they like.
+
+A game can have its own icon for its launcher, and for that shortcut or app, in `icons/`. `<Game>` is the game's name in [GameList.txt](GameList.txt) with only letters, digits, `_` and `-` kept, so `Dragonfire MUD` becomes `DragonfireMUD`. Games without one get Mudlet's icon.
+
+| Platform | File | What it should hold |
+|---|---|---|
+| Windows | `icons/<Game>.ico` | Several sizes: 16, 32, 48 and 256 pixels |
+| macOS | `icons/<Game>.icns` | Sizes up to 1024 pixels, with the margin macOS icons have (the artwork about 824 of 1024 pixels) |
+| Linux | `icons/<Game>.png` | One 256-pixel image |
 
 ## Building
 

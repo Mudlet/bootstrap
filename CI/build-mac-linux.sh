@@ -46,8 +46,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 
   echo "Running CMake configure..."
 
-  echo "cmake -G Ninja -DCMAKE_BUILD_TYPE=Release .."
-  cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
+  # LAUNCHER_GAME picks the game's icon, if it has one
+  echo "cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DLAUNCHER_GAME=\"${gameName}\" .."
+  cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DLAUNCHER_GAME="${gameName}" ..
 
   echo "Building.."
   ninja

@@ -20,7 +20,7 @@
 #include <QTimer>
 #include <QVersionNumber>
 
-#if defined(Q_OS_WIN)
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include "GameShortcut.h"
 #endif
 
@@ -727,10 +727,12 @@ bool installAndRunExe(QProcessEnvironment &env, const QString& exeFilePath, QStr
  * 
  * @param env 
  * @param dmgFilePath 
+ * @param gameName
+ * @param shortcutCreated Set to whether the game's app was made
  * @return true If the dmg was properly mounted, ran, Mudlet.app copied, and dmg cleaned up
  * @return false If any errors during this process
  */
-bool installAndRunDmg(QProcessEnvironment &env, const QString& dmgFilePath) {
+bool installAndRunDmg(QProcessEnvironment &env, const QString& dmgFilePath, const QString& gameName, bool &shortcutCreated) {
     QProcess process;
 
     // Mount the .dmg file
@@ -786,6 +788,14 @@ bool installAndRunDmg(QProcessEnvironment &env, const QString& dmgFilePath) {
         return false;
     }
     qDebug() << "Application copied to" << targetDir;
+
+#if defined(Q_OS_MACOS)
+    // Mudlet is installed either way; the game's app is a convenience
+    shortcutCreated = createGameApp(gameName, targetAppPath);
+#else
+    Q_UNUSED(gameName)
+    Q_UNUSED(shortcutCreated)
+#endif
 
     // Unmount the .dmg
     process.start("hdiutil", {"detach", mountPoint});
@@ -931,11 +941,11 @@ void MudletInstaller::installApplication() {
     bool installSuccess = false;
     
     // Install the application
-#if defined(Q_OS_WIN)
     bool shortcutCreated = false;
+#if defined(Q_OS_WIN)
     installSuccess = installAndRunExe(env, outputFile, launchProfile, shortcutCreated);
 #elif defined(Q_OS_MAC)
-    installSuccess = installAndRunDmg(env, outputFile);
+    installSuccess = installAndRunDmg(env, outputFile, launchProfile, shortcutCreated);
 #elif defined(Q_OS_LINUX)
     installSuccess = installAndRunAppImage(env, outputFile);
 #endif
@@ -945,11 +955,13 @@ void MudletInstaller::installApplication() {
     } else {
         QString labelString = QString("%1 has been installed! You can now delete the MudletInstaller-%1 app.").arg(launchProfile);
 
-#if defined(Q_OS_WIN)
         if (shortcutCreated) {
+#if defined(Q_OS_WIN)
             labelString += QString("\nTo play again, use the %1 shortcut on your desktop or in the Start menu.").arg(launchProfile);
-        }
+#elif defined(Q_OS_MAC)
+            labelString += QString("\nTo play again, open the %1 app, in the Applications folder in your home folder.").arg(launchProfile);
 #endif
+        }
 
         statusLabel->setText(labelString);
         statusLabel->repaint();

@@ -47,7 +47,13 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 
   cp build-${gameName}/MudletInstaller app/
 
-  cp "$SOURCE_DIR"/mudlet{.png,.svg} app/
+  # The AppImage's icon: the game's, if it has one, else Mudlet's. Either is
+  # named mudlet, as mudletinstaller.desktop's Icon= expects.
+  if [ -f "$SOURCE_DIR/icons/${gameName}.png" ]; then
+    cp "$SOURCE_DIR/icons/${gameName}.png" app/mudlet.png
+  else
+    cp "$SOURCE_DIR"/mudlet{.png,.svg} app/
+  fi
   cp "$SOURCE_DIR"/mudletinstaller.desktop app/
 
   ./linuxdeployqt.AppImage --appimage-extract
