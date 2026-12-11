@@ -195,6 +195,7 @@ EOF
     -DQt6LinguistTools_DIR="${QT_LINGUIST_DIR}" \
     -DCMAKE_IGNORE_PATH="${MSYSTEM_PREFIX}/lib/cmake/Qt6" \
     -DLAUNCHER_VERSION="${LAUNCHER_VERSION:-0.0.0}" \
+    -DLAUNCHER_GAME="${gameName}" \
     ..
 
   if [ $? -ne 0 ]; then
