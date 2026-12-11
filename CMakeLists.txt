@@ -84,7 +84,8 @@ target_link_libraries(MudletInstaller PRIVATE
 # build: its name in GameList.txt with only letters, digits, '_' and '-' kept.
 # Windows uses <game>.ico and macOS <game>.icns, for the launcher and for the
 # shortcut or app it makes for the game; Linux uses <game>.png, for the
-# launcher, which CI/package-linux.sh picks up. Without one, Mudlet's is used.
+# launcher, which CI/package-linux.sh picks up. Without one, the launcher has
+# Mudlet's icon, and makes no shortcut or app.
 set(LAUNCHER_GAME "" CACHE STRING "Game the launcher is built for, as CI names its build")
 
 if(WIN32)
@@ -101,7 +102,8 @@ if(WIN32)
     set(LAUNCHER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/icons/mudlet.ico")
     if(LAUNCHER_GAME AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icons/${LAUNCHER_GAME}.ico")
         set(LAUNCHER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/icons/${LAUNCHER_GAME}.ico")
-        # also bundled, for the launcher to give its shortcut
+        # also bundled, for the launcher to give the game's shortcut, which it
+        # makes only if this is there
         set_source_files_properties("${LAUNCHER_ICON}" PROPERTIES QT_RESOURCE_ALIAS "resources/game.ico")
         qt_add_resources(MudletInstaller "game_icon" PREFIX "/" FILES "${LAUNCHER_ICON}")
     endif()
@@ -203,6 +205,9 @@ if(APPLE)
     set(LAUNCHER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/mudlet.icns")
     if(LAUNCHER_GAME AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icons/${LAUNCHER_GAME}.icns")
         set(LAUNCHER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/icons/${LAUNCHER_GAME}.icns")
+        # for the launcher to give the game's app, which it makes only if this
+        # is set
+        target_compile_definitions(MudletInstaller PRIVATE LAUNCHER_GAME_ICON="${LAUNCHER_GAME}.icns")
     endif()
     message(STATUS "Launcher icon: ${LAUNCHER_ICON}")
     get_filename_component(LAUNCHER_ICON_NAME "${LAUNCHER_ICON}" NAME)
@@ -214,8 +219,6 @@ if(APPLE)
     )
     set_source_files_properties("${LAUNCHER_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(MudletInstaller PROPERTIES MACOSX_BUNDLE_ICON_FILE "${LAUNCHER_ICON_NAME}")
-    # for the launcher to give the game's app it makes its own icon
-    target_compile_definitions(MudletInstaller PRIVATE LAUNCHER_ICON_NAME="${LAUNCHER_ICON_NAME}")
 endif()
 
 include(GNUInstallDirs)

@@ -80,12 +80,12 @@ bool mayReplace(const QString& path) {
 }
 
 /**
- * @brief The launcher's own icon, in its bundle: the game's if it has one,
- * else Mudlet's
+ * @brief The game's icon, in the launcher's bundle, or empty if the launcher
+ * was built without one
  */
-QString launcherIcon() {
-#if defined(LAUNCHER_ICON_NAME)
-    return QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/" LAUNCHER_ICON_NAME);
+QString gameIcon() {
+#if defined(LAUNCHER_GAME_ICON)
+    return QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/" LAUNCHER_GAME_ICON);
 #else
     return {};
 #endif
@@ -100,10 +100,7 @@ bool writeFile(const QString& path, const QByteArray& contents) {
     return true;
 }
 
-QByteArray infoPlist(const QString& name, const QString& id, const bool hasIcon) {
-    const QString icon = hasIcon
-        ? QStringLiteral("    <key>CFBundleIconFile</key>\n    <string>%1</string>\n").arg(scmIcon)
-        : QString();
+QByteArray infoPlist(const QString& name, const QString& id) {
     return QStringLiteral(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
@@ -112,7 +109,7 @@ QByteArray infoPlist(const QString& name, const QString& id, const bool hasIcon)
         "    <key>CFBundleDevelopmentRegion</key>\n    <string>en</string>\n"
         "    <key>CFBundleDisplayName</key>\n    <string>%1</string>\n"
         "    <key>CFBundleExecutable</key>\n    <string>%2</string>\n"
-        "%3"
+        "    <key>CFBundleIconFile</key>\n    <string>%3</string>\n"
         "    <key>CFBundleIdentifier</key>\n    <string>%4</string>\n"
         "    <key>CFBundleInfoDictionaryVersion</key>\n    <string>6.0</string>\n"
         "    <key>CFBundleName</key>\n    <string>%1</string>\n"
@@ -126,7 +123,7 @@ QByteArray infoPlist(const QString& name, const QString& id, const bool hasIcon)
         "    <key>LSUIElement</key>\n    <true/>\n"
         "</dict>\n"
         "</plist>\n")
-        .arg(name.toHtmlEscaped(), scmExecutable, icon, id)
+        .arg(name.toHtmlEscaped(), scmExecutable, scmIcon, id)
         .toUtf8();
 }
 
@@ -147,6 +144,17 @@ QByteArray launchScript(const QString& gameName, const QString& mudletApp) {
 
 
 bool createGameApp(const QString& gameName, const QString& mudletApp) {
+    const QString iconPath = gameIcon();
+    if (iconPath.isEmpty()) {
+        qDebug() << "The launcher has no icon for the game, so not making it an app";
+        return false;
+    }
+    QFile icon(iconPath);
+    if (!icon.open(QIODevice::ReadOnly)) {
+        qWarning() << "Could not read the game's icon:" << iconPath << icon.errorString();
+        return false;
+    }
+
     const QString name = toFileName(gameName);
     if (name.isEmpty()) {
         return false;
@@ -174,12 +182,9 @@ bool createGameApp(const QString& gameName, const QString& mudletApp) {
         return false;
     }
 
-    QFile icon(launcherIcon());
-    const bool hasIcon = !icon.fileName().isEmpty() && icon.open(QIODevice::ReadOnly)
-        && writeFile(contents + QStringLiteral("/Resources/%1.icns").arg(scmIcon), icon.readAll());
-
     const QString executable = contents + QStringLiteral("/MacOS/") + scmExecutable;
-    const bool made = writeFile(contents + QStringLiteral("/Info.plist"), infoPlist(name, bundleId(name), hasIcon))
+    const bool made = writeFile(contents + QStringLiteral("/Info.plist"), infoPlist(name, bundleId(name)))
+        && writeFile(contents + QStringLiteral("/Resources/%1.icns").arg(scmIcon), icon.readAll())
         && writeFile(executable, launchScript(gameName, mudlet.absoluteFilePath()))
         && QFile::setPermissions(executable,
                                  QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner

@@ -71,7 +71,7 @@ QString toFileName(const QString& name) {
  * @brief Write the game's icon where its shortcuts can keep using it after the
  * launcher is deleted, and out of Mudlet's install folder, which updates replace
  *
- * @return The icon's path, or empty if the launcher has no icon for the game
+ * @return The icon's path, or empty if it could not be written
  */
 QString installGameIcon(const QString& fileName) {
     QFile resource(scmGameIconResource);
@@ -176,7 +176,6 @@ bool startMudlet(LinkFile& link, const MudletInstall& install) {
 
     const std::wstring stubPath = nativePath(stub.absoluteFilePath());
     return SUCCEEDED(link.link()->SetPath(stubPath.c_str()))
-        && SUCCEEDED(link.link()->SetIconLocation(stubPath.c_str(), 0))
         // not the folder of the Mudlet version Squirrel installed, as its own
         // shortcuts use, which goes when Mudlet updates
         && SUCCEEDED(link.link()->SetWorkingDirectory(nativePath(stub.absolutePath()).c_str()));
@@ -199,6 +198,11 @@ bool mayReplace(const QString& path) {
 
 
 bool createGameShortcuts(const QString& gameName, const bool ptb) {
+    if (!QFile::exists(scmGameIconResource)) {
+        qDebug() << "The launcher has no icon for the game, so not making it shortcuts";
+        return false;
+    }
+
     const QString fileName = toFileName(gameName);
     if (fileName.isEmpty()) {
         return false;
@@ -227,8 +231,9 @@ bool createGameShortcuts(const QString& gameName, const bool ptb) {
     }
 
     const QString icon = installGameIcon(fileName);
-    if (!icon.isEmpty() && FAILED(link.link()->SetIconLocation(nativePath(icon).c_str(), 0))) {
+    if (icon.isEmpty() || FAILED(link.link()->SetIconLocation(nativePath(icon).c_str(), 0))) {
         qWarning() << "Could not give the game's shortcut its icon";
+        return false;
     }
 
     int made = 0;

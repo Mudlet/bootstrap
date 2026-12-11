@@ -11,8 +11,10 @@
  * Mudlet's installer names its shortcuts "Mudlet x64" and files them in a
  * "Mudlet Makers" Start menu folder, which players don't think to look for
  * when they want to play the game again. These shortcuts start Mudlet the way
- * Mudlet's own do, but open the game's profile, and carry the game's icon if
- * the launcher was built with one.
+ * Mudlet's own do, but open the game's profile, and carry the game's icon.
+ *
+ * A launcher built without an icon for the game makes none, as a shortcut
+ * named after the game but with Mudlet's icon would look out of place.
  *
  * A shortcut of the same name that doesn't start Mudlet is left alone.
  *
@@ -28,9 +30,10 @@ bool createGameShortcuts(const QString& gameName, bool ptb);
  * @brief Give the game an app of its own, named after it, beside Mudlet.app.
  *
  * Aliases can't pass Mudlet arguments, so the game's "shortcut" is a small
- * app that opens Mudlet with the game's profile. It carries the launcher's
- * icon - the game's, if the launcher was built with one - and like any app
- * it can be found with Spotlight, kept in the Dock or dragged to the desktop.
+ * app that opens Mudlet with the game's profile. It carries the game's icon,
+ * and like any app it can be found with Spotlight, kept in the Dock or dragged
+ * to the desktop. A launcher built without an icon for the game doesn't make
+ * one.
  *
  * An app of the same name that a launcher didn't make is left alone.
  *
