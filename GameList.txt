@@ -17,6 +17,7 @@ Clessidra
 DarkMists
 Dragonfire MUD
 DreamLand
+Efferdland
 Fablerift
 Federation 2 Community Edition
 Fierymud
@@ -45,6 +46,7 @@ Slothmud
 Starmourn
 StickMUD
 Times of Chaos
+Vampire Wars - The Final Sunset
 WoTMUD
 ZombieMUD
 mg.mud.de
