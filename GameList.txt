@@ -49,4 +49,9 @@ Times of Chaos
 Vampire Wars - The Final Sunset
 WoTMUD
 ZombieMUD
+description
 mg.mud.de
+port
+ssl_tsl
+url
+website
